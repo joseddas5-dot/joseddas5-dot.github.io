@@ -78,3 +78,72 @@ La pagina: https://joseddas5-dot.github.io/
 
 Lo stesso indirizzo funziona ovunque: WhatsApp, Telegram, email, Slack.
 Chi lo apre vede la pagina completa, non puo' modificarla e non lascia dati.
+
+---
+
+# Misurazione delle visite (chi si interessa, senza sapere chi è)
+
+La pagina ora conta le visite in **forma aggregata e anonima** con GoatCounter:
+niente cookie, nessun dato che identifichi la singola persona. Vedi quante
+persone aprono la pagina, da dove arrivano (LinkedIn, email, WhatsApp), da che
+paese, quanto restano e **fino a quale sezione leggono**. Non vedi — e non è
+possibile vedere — *chi* è il singolo visitatore: non è una scelta estetica, è
+la cosa che ti tiene in regola e che puoi mostrare a chiunque senza rischi.
+
+## Attivarla (cinque minuti, gratis)
+
+1. Vai su https://www.goatcounter.com/ e **Sign up**
+2. Scegli un *code* (il nome del tuo cruscotto, es. `clavijo`). Diventa l'indirizzo
+   `https://clavijo.goatcounter.com`
+3. Apri `index.html`, cerca la riga `var CODICE = 'TUO-CODICE';` (verso il fondo)
+   e sostituisci `TUO-CODICE` con il tuo code. Salva.
+4. Ricarica i file su GitHub. Da quel momento il cruscotto si popola.
+
+Finché lasci `TUO-CODICE`, la misurazione resta **spenta**: nessuna richiesta
+esterna parte dalla pagina.
+
+Nel pannello di GoatCounter, in *Settings*, puoi tenere il cruscotto privato
+(solo tu) oppure renderlo pubblico. Tienilo **privato**.
+
+## Capire da quale canale arriva l'interesse
+
+Usa lo stesso indirizzo con un'etichetta diversa a seconda di dove lo metti.
+GoatCounter le mostra separate, così sai cosa funziona:
+
+- LinkedIn (contatto/In evidenza):  `https://joseddas5-dot.github.io/?ref=linkedin`
+- Post LinkedIn:                     `https://joseddas5-dot.github.io/?ref=post`
+- Email:                             `https://joseddas5-dot.github.io/?ref=email`
+- WhatsApp / chat:                   `https://joseddas5-dot.github.io/?ref=chat`
+
+La persona vede sempre la stessa pagina; cambia solo l'etichetta che resta a te.
+
+## Cosa NON fa, di proposito
+
+Non registra nomi, non mette cookie, non segue la persona su altri siti e non
+collega una visita a un'identità. Volevi la tracciabilità dell'**interesse**:
+quella ce l'hai. L'identità del singolo, di nascosto, no — ti esporrebbe a una
+sanzione del Garante e, se un recruiter lo scoprisse, farebbe più danni del
+vantaggio. Il file da inviare in chat privata (`JoseGabrielClavijo-profilo.html`)
+non contiene la misurazione: funziona anche senza rete e non comunica nulla.
+
+## Cosa misura, voce per voce (tutto anonimo)
+
+Nel cruscotto di GoatCounter, dopo l'attivazione, trovi:
+
+- **Visitatori unici** — quante persone diverse aprono la pagina, non solo
+  quante aperture. Conteggio anonimo: un'impronta giornaliera che il servizio
+  scarta subito, senza IP conservato e senza cookie. Vedi il numero, non chi.
+- **Provenienza** — da quale canale arrivano (vedi gli indirizzi `?ref=` sopra),
+  da che paese, con che dispositivo.
+- **Tempo di permanenza** — eventi `tempo/30s`, `tempo/2min`, `tempo/5min`:
+  quante persone restano almeno quel tempo. Danno la distribuzione di quanto
+  la pagina trattiene.
+- **Zona che interessa di piu'** — eventi `zona/<nome sezione>`: la pagina conta
+  quale sezione resta davanti agli occhi piu' a lungo e la segnala. Il cruscotto
+  somma i voti di tutti e ti dice qual e' la parte che cattura di piu'.
+- **Sezioni raggiunte** — eventi `sezione/<nome>`: fin dove la gente scorre
+  (per capire se si fermano prima dei servizi).
+
+Quello che il cruscotto **non** contiene, per scelta e per legge: il nome o
+l'identita' del singolo visitatore. "Il singolo utente" lo conti come unita'
+anonima distinta, con il suo tempo e la sua zona, ma senza poter sapere chi e'.
