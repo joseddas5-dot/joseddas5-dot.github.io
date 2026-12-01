@@ -1,0 +1,400 @@
+<title>Cruscotto visite</title>
+<meta name="description" content="Cruscotto delle visite in stile Power BI: legge l'export CSV di GoatCounter nel browser, senza inviare dati da nessuna parte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;700;900&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+:root{
+  --ground:#E7ECEF; --paper:#FAFBFC; --panel:#F1F4F6;
+  --ink:#0F212D; --muted:#57707F; --line:#C8D4DA; --rule:#E2E8EC;
+  --blue:#1B5C8C; --blue-soft:#DCE9F1; --ok:#2E7D5B; --rust:#9E4A20;
+  --display:"Chivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Newsreader",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B141A; --paper:#111D25; --panel:#16242E;
+    --ink:#E7EFF3; --muted:#8FA6B2; --line:#25353F; --rule:#1E2C35;
+    --blue:#5FA8D8; --blue-soft:#122A3A; --ok:#5BC79E; --rust:#D9825A;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B141A; --paper:#111D25; --panel:#16242E;
+  --ink:#E7EFF3; --muted:#8FA6B2; --line:#25353F; --rule:#1E2C35;
+  --blue:#5FA8D8; --blue-soft:#122A3A; --ok:#5BC79E; --rust:#D9825A;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);
+  font-size:16px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:clamp(18px,3.5vw,36px)}
+.mono{font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 24px;justify-content:space-between;
+  margin-bottom:24px}
+header.top .mono{font-size:11px;margin:0 0 6px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(1.6rem,3.6vw,2.3rem);letter-spacing:-.02em;margin:0}
+header.top p.sub{color:var(--muted);margin:8px 0 0;max-width:56ch;font-size:.98rem}
+.srcbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{font-family:var(--display);font-weight:700;font-size:.9rem;border:none;cursor:pointer;
+  background:var(--blue);color:#fff;padding:11px 18px;border-radius:8px}
+.btn.ghost{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.srcstate{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--rust);border:1px solid var(--rust);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.srcstate.live{color:var(--ok);border-color:var(--ok)}
+
+.kpis{display:grid;gap:14px;grid-template-columns:repeat(2,1fr);margin-bottom:16px}
+@media(min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px}
+.kpi .lab{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi .num{font-family:var(--display);font-weight:900;font-size:clamp(1.7rem,3.4vw,2.1rem);
+  line-height:1.05;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .note{font-size:.82rem;color:var(--muted)}
+.kpi.accent{border-left:3px solid var(--ok)}
+
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px;min-width:0}
+.card.full{grid-column:1/-1}
+.card h2{font-family:var(--display);font-weight:700;font-size:1.02rem;margin:0 0 2px}
+.card .hint{font-size:.82rem;color:var(--muted);margin:0 0 14px}
+.chartbox{position:relative;height:230px}
+.card.full .chartbox{height:260px}
+.empty{color:var(--muted);font-size:.9rem;padding:30px 0;text-align:center}
+
+footer{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:.86rem}
+footer h3{font-family:var(--display);font-size:.95rem;color:var(--ink);margin:0 0 8px}
+footer ol{margin:0 0 12px;padding-left:20px}
+footer li{margin:4px 0}
+footer .priv{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ok)}
+a{color:var(--blue)}
+.drop{display:none}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="mono">Reportistica &middot; visite del profilo</p>
+      <h1>Cruscotto visite</h1>
+      <p class="sub">Legge l'export CSV di GoatCounter e lo trasforma in grafici. Il file resta nel tuo browser: nessun dato viene inviato altrove.</p>
+    </div>
+    <div class="srcbar">
+      <span class="srcstate" id="srcstate">dati di esempio</span>
+      <button class="btn" id="load">Carica CSV di GoatCounter</button>
+      <button class="btn ghost" id="demo">Dati di esempio</button>
+      <input type="file" id="file" accept=".csv,text/csv" class="drop">
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis" aria-label="Indicatori principali"></section>
+
+  <section class="grid">
+    <div class="card full">
+      <h2>Visite nel tempo</h2>
+      <p class="hint">Aperture di pagina per giorno. La linea pi&ugrave; chiara sono i visitatori distinti.</p>
+      <div class="chartbox"><canvas id="c_time"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Da dove arrivano</h2>
+      <p class="hint">Canale di provenienza (usa gli indirizzi con <span class="mono" style="font-size:10px">?ref=</span>).</p>
+      <div class="chartbox"><canvas id="c_ref"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Paesi</h2>
+      <p class="hint">Primi paesi per numero di visite.</p>
+      <div class="chartbox"><canvas id="c_geo"></canvas></div>
+    </div>
+    <div class="card full">
+      <h2>Fin dove leggono &mdash; funnel delle sezioni</h2>
+      <p class="hint">Quante persone raggiungono ciascuna sezione, nell'ordine della pagina. Dove scende la barra, l&igrave; perdi l'attenzione.</p>
+      <div class="chartbox"><canvas id="c_fun"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Zona che interessa di pi&ugrave;</h2>
+      <p class="hint">Sezioni che tengono l'attenzione almeno 4 secondi.</p>
+      <div class="chartbox"><canvas id="c_zona"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Tempo di permanenza</h2>
+      <p class="hint">Quante persone restano almeno 30 secondi, 2 minuti, 5 minuti.</p>
+      <div class="chartbox"><canvas id="c_time2"></canvas></div>
+    </div>
+  </section>
+
+  <footer>
+    <h3>Come ottenere il CSV (gratis)</h3>
+    <ol>
+      <li>Entra nel tuo conto <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>.</li>
+      <li>Vai in <b>Settings &rarr; Export</b> e scarica il CSV delle visite.</li>
+      <li>Qui sopra premi <b>Carica CSV di GoatCounter</b> e scegli quel file.</li>
+    </ol>
+    <p class="priv">I dati del CSV vengono elaborati solo nel tuo browser. Nulla viene caricato o condiviso.</p>
+    <p>Finch&eacute; non attivi il tracking sulla pagina (il passo del codice GoatCounter), questo cruscotto mostra dati di esempio: &egrave; pronto e si riempie da solo quando carichi un export vero.</p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+  'use strict';
+  var ORDINE_SEZIONI = ['Profilo','Servizi in esecuzione','Simulazione del rilascio',
+    'Collaudo della postazione','Tre lavori, tre risultati','Competenze e formazione','Chi sono','Parliamone'];
+  var ORDINE_TEMPO = ['30s','2min','5min'];
+  var charts = {}, usingDemo = true;
+
+  function col(){ return getComputedStyle(document.documentElement); }
+  function tok(n){ return col().getPropertyValue(n).trim(); }
+  function alpha(hex,a){
+    hex=hex.replace('#',''); if(hex.length===3) hex=hex.split('').map(function(c){return c+c;}).join('');
+    var r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  /* ---------- normalizzazione righe ---------- */
+  function headerIndex(fields){
+    var m={};
+    fields.forEach(function(f,i){ m[f.trim().toLowerCase()]=i; });
+    return function(name){ var k=name.toLowerCase(); return (k in m)?m[k]:-1; };
+  }
+  function truthy(v){ v=(''+v).trim().toLowerCase(); return v==='true'||v==='1'||v==='yes'||v==='t'; }
+
+  function normalizzaCsv(parsed){
+    var rows=parsed.data, fields=parsed.meta.fields||[];
+    if(!fields.length && rows.length){ fields=Object.keys(rows[0]); }
+    var idx=headerIndex(fields);
+    function get(r,name){ return r[name] !== undefined ? r[name] : (r[fields[idx(name)]]); }
+    var out=[];
+    rows.forEach(function(r){
+      if(!r) return;
+      var path = (get(r,'Path')||get(r,'path')||'').trim();
+      if(!path && get(r,'Date')===undefined) return;
+      var bot = get(r,'Bot');
+      if(bot!==undefined && (''+bot).trim()!=='' && (''+bot).trim()!=='0' && (''+bot).trim().toLowerCase()!=='false') return;
+      var draw = get(r,'Date')||get(r,'date')||'';
+      var d = draw ? new Date(draw) : null;
+      out.push({
+        path: path,
+        isEvent: truthy(get(r,'Event')),
+        session: (get(r,'Session')||'')+'',
+        firstVisit: truthy(get(r,'FirstVisit')),
+        referrer: (get(r,'Referrer')||'').trim(),
+        location: (get(r,'Location')||'').trim(),
+        day: d && !isNaN(d) ? d.toISOString().slice(0,10) : null
+      });
+    });
+    return out;
+  }
+
+  /* ---------- dati di esempio ---------- */
+  function datiEsempio(){
+    var rows=[], base=Date.now()-28*864e5;
+    var refs=[['LinkedIn',34],['?ref=linkedin',22],['?ref=post',12],['?ref=email',14],['?ref=chat',9],['',21]];
+    var paesi=[['IT',78],['ES',14],['DE',6],['CH',5],['FR',4],['GB',3]];
+    var funnel={'Profilo':100,'Servizi in esecuzione':86,'Simulazione del rilascio':61,
+      'Collaudo della postazione':44,'Tre lavori, tre risultati':33,'Competenze e formazione':27,'Chi sono':22,'Parliamone':17};
+    var zona={'Servizi in esecuzione':58,'Simulazione del rilascio':41,'Collaudo della postazione':30,'Competenze e formazione':24,'Chi sono':19};
+    var tempo={'30s':72,'2min':38,'5min':15};
+    var sid=0;
+    function pick(list){ var t=0,i; for(i=0;i<list.length;i++) t+=list[i][1]; var r=Math.random()*t;
+      for(i=0;i<list.length;i++){ r-=list[i][1]; if(r<=0) return list[i][0]; } return list[0][0]; }
+    // pageview per giorno (curva realistica)
+    for(var g=0; g<28; g++){
+      var day=new Date(base+g*864e5).toISOString().slice(0,10);
+      var n = 3 + Math.round(6*Math.abs(Math.sin(g/4)) + Math.random()*4);
+      for(var k=0;k<n;k++){
+        sid++;
+        rows.push({path:'/', isEvent:false, session:'s'+sid, firstVisit:true,
+          referrer:pick(refs), location:pick(paesi), day:day});
+      }
+    }
+    // eventi aggregati (ripartiti sugli ultimi giorni)
+    function pushEventi(obj,prefix){
+      Object.keys(obj).forEach(function(name){
+        for(var i=0;i<obj[name];i++){
+          var day=new Date(base+(14+Math.floor(Math.random()*14))*864e5).toISOString().slice(0,10);
+          rows.push({path:prefix+name, isEvent:true, session:'e'+(sid++), firstVisit:false, referrer:'', location:'', day:day});
+        }
+      });
+    }
+    pushEventi(funnel,'sezione/'); pushEventi(zona,'zona/'); pushEventi(tempo,'tempo/');
+    return rows;
+  }
+
+  /* ---------- aggregazioni ---------- */
+  function aggrega(rows){
+    var pv=rows.filter(function(r){ return !r.isEvent; });
+    var ev=rows.filter(function(r){ return r.isEvent; });
+    var sessioni={}; pv.forEach(function(r){ if(r.session) sessioni[r.session]=1; });
+    var unici = Object.keys(sessioni).length || pv.filter(function(r){return r.firstVisit;}).length;
+
+    var perGiorno={}, perGiornoU={};
+    pv.forEach(function(r){ if(!r.day) return; perGiorno[r.day]=(perGiorno[r.day]||0)+1;
+      if(r.firstVisit) perGiornoU[r.day]=(perGiornoU[r.day]||0)+1; });
+    var giorni=Object.keys(perGiorno).sort();
+
+    function canale(ref){
+      if(!ref) return 'Diretto';
+      var m=ref.match(/[?&]ref=([^&]+)/i); if(m) return decodeURIComponent(m[1]);
+      try{ return ref.replace(/^https?:\/\//,'').split('/')[0]; }catch(e){ return ref; }
+    }
+    var refs={}; pv.forEach(function(r){ var c=canale(r.referrer); refs[c]=(refs[c]||0)+1; });
+    var geo={}; pv.forEach(function(r){ var c=r.location||'n/d'; geo[c]=(geo[c]||0)+1; });
+
+    function evento(prefix){
+      var o={}; ev.forEach(function(r){ if(r.path.indexOf(prefix)===0){ var n=r.path.slice(prefix.length); o[n]=(o[n]||0)+1; } });
+      return o;
+    }
+    var funnel=evento('sezione/'), zona=evento('zona/'), tempo=evento('tempo/');
+
+    return {pv:pv.length, unici:unici, giorni:giorni, perGiorno:perGiorno, perGiornoU:perGiornoU,
+      refs:refs, geo:geo, funnel:funnel, zona:zona, tempo:tempo};
+  }
+
+  function topN(obj,n){
+    return Object.keys(obj).map(function(k){return [k,obj[k]];})
+      .sort(function(a,b){return b[1]-a[1];}).slice(0,n);
+  }
+
+  /* ---------- KPI ---------- */
+  function renderKpi(a){
+    var topZona = topN(a.zona,1)[0];
+    var topPaese = topN(a.geo,1)[0];
+    var kpis=[
+      {lab:'Aperture di pagina', num:a.pv, note:'nel periodo del file', accent:false},
+      {lab:'Visitatori distinti', num:a.unici, note:'conteggio anonimo', accent:true},
+      {lab:'Paese principale', num: topPaese?topPaese[0]:'—', note: topPaese? topPaese[1]+' visite':'nessun dato', accent:false},
+      {lab:'Zona più letta', num: topZona?'★':'—', note: topZona? topZona[0]:'nessun dato', accent:true, small:true}
+    ];
+    var el=document.getElementById('kpis'); el.innerHTML='';
+    kpis.forEach(function(k){
+      var d=document.createElement('div'); d.className='kpi'+(k.accent?' accent':'');
+      var num = k.small ? ('<div class="num" style="font-size:1.2rem;color:var(--ok)">'+k.note+'</div>')
+                        : ('<div class="num">'+(typeof k.num==='number'?k.num.toLocaleString('it-IT'):k.num)+'</div>');
+      d.innerHTML='<div class="lab">'+k.lab+'</div>'+num+(k.small?'':'<div class="note">'+k.note+'</div>');
+      el.appendChild(d);
+    });
+  }
+
+  /* ---------- grafici ---------- */
+  function baseOpts(extra){
+    var o={responsive:true,maintainAspectRatio:false,animation:{duration:600},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:tok('--ink'),titleColor:tok('--paper'),
+        bodyColor:tok('--paper'),padding:10,cornerRadius:8,displayColors:false}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{color:tok('--muted'),font:{size:11}}},
+              y:{beginAtZero:true,grid:{color:tok('--rule')},border:{display:false},
+                 ticks:{color:tok('--muted'),font:{size:11},precision:0}}}};
+    if(extra) for(var k in extra) o[k]=extra[k];
+    return o;
+  }
+  function destroy(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+  function ctx(id){ return document.getElementById(id).getContext('2d'); }
+
+  function renderCharts(a){
+    var blue=tok('--blue'), ok=tok('--ok');
+    // tempo
+    var gi=a.giorni, lab=gi.map(function(d){ return d.slice(5); });
+    destroy('c_time');
+    charts.c_time=new Chart(ctx('c_time'),{type:'line',
+      data:{labels:lab,datasets:[
+        {label:'Aperture',data:gi.map(function(d){return a.perGiorno[d];}),
+          borderColor:blue,backgroundColor:alpha(blue,.12),borderWidth:2,fill:true,tension:.3,pointRadius:0,pointHoverRadius:5},
+        {label:'Visitatori distinti',data:gi.map(function(d){return a.perGiornoU[d]||0;}),
+          borderColor:ok,borderWidth:2,borderDash:[5,4],fill:false,tension:.3,pointRadius:0,pointHoverRadius:5}
+      ]},
+      options:baseOpts({plugins:{legend:{display:true,labels:{color:tok('--muted'),boxWidth:14,font:{size:11}}},
+        tooltip:baseOpts().plugins.tooltip}})});
+
+    function barH(id,pairs,color){
+      destroy(id);
+      charts[id]=new Chart(ctx(id),{type:'bar',
+        data:{labels:pairs.map(function(p){return p[0];}),
+          datasets:[{data:pairs.map(function(p){return p[1];}),backgroundColor:color||blue,
+            borderRadius:4,borderSkipped:false,maxBarThickness:26}]},
+        options:baseOpts({indexAxis:'y',scales:{
+          x:{beginAtZero:true,grid:{color:tok('--rule')},border:{display:false},ticks:{color:tok('--muted'),font:{size:11},precision:0}},
+          y:{grid:{display:false},border:{display:false},ticks:{color:tok('--ink'),font:{size:11}}}}})});
+    }
+    function barV(id,pairs,color){
+      destroy(id);
+      charts[id]=new Chart(ctx(id),{type:'bar',
+        data:{labels:pairs.map(function(p){return p[0];}),
+          datasets:[{data:pairs.map(function(p){return p[1];}),backgroundColor:color||blue,
+            borderRadius:4,borderSkipped:false,maxBarThickness:46}]},
+        options:baseOpts()});
+    }
+
+    barH('c_ref', topN(a.refs,6), blue);
+    barH('c_geo', topN(a.geo,6), blue);
+
+    // funnel: nell'ordine della pagina
+    var fun=ORDINE_SEZIONI.filter(function(n){return a.funnel[n]!=null;}).map(function(n){return [n,a.funnel[n]];});
+    if(!fun.length) fun=topN(a.funnel,8);
+    barH('c_fun', fun, blue);
+
+    barH('c_zona', topN(a.zona,6), ok);
+
+    var tmp=ORDINE_TEMPO.filter(function(n){return a.tempo[n]!=null;}).map(function(n){return [n,a.tempo[n]];});
+    if(!tmp.length) tmp=topN(a.tempo,3);
+    barV('c_time2', tmp, ok);
+  }
+
+  function render(rows,isDemo){
+    usingDemo=!!isDemo;
+    var a=aggrega(rows);
+    renderKpi(a); renderCharts(a);
+    var s=document.getElementById('srcstate');
+    s.textContent = isDemo ? 'dati di esempio' : 'dati reali caricati';
+    s.className = 'srcstate'+(isDemo?'':' live');
+  }
+
+  /* ---------- eventi UI ---------- */
+  var fileEl=document.getElementById('file');
+  document.getElementById('load').addEventListener('click',function(){ fileEl.click(); });
+  document.getElementById('demo').addEventListener('click',function(){ render(datiEsempio(),true); });
+  fileEl.addEventListener('change',function(){
+    var f=fileEl.files[0]; if(!f) return;
+    Papa.parse(f,{header:true,skipEmptyLines:true,complete:function(res){
+      try{
+        var rows=normalizzaCsv(res);
+        if(!rows.length){ alert('Non trovo righe leggibili in questo CSV. Assicurati che sia l\'export delle visite di GoatCounter.'); return; }
+        render(rows,false);
+      }catch(e){ alert('Non sono riuscito a leggere il file: '+e.message); }
+    },error:function(err){ alert('Errore nel leggere il file: '+err.message); }});
+  });
+
+  // ridisegna al cambio tema di sistema
+  if(window.matchMedia){
+    var mq=window.matchMedia('(prefers-color-scheme: dark)');
+    (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(function(){
+      render(lastRows, usingDemo);
+    });
+  }
+  var lastRows=datiEsempio();
+  var _r=render; render=function(rows,d){ lastRows=rows; _r(rows,d); };
+  render(lastRows,true);
+
+  /* Se esiste un file dati aggiornato in automatico (datos.csv, scritto dalla
+     GitHub Action quando il cruscotto e' ospitato sul tuo sito), lo carico da
+     solo e sostituisce i dati di esempio: cosi' e' sempre aggiornato all'apertura.
+     Se il file non c'e' (per es. nell'anteprima qui dentro), resta l'esempio. */
+  (function(){
+    if(!window.fetch) return;
+    fetch('datos.csv',{cache:'no-store'})
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(txt){
+        if(!txt || !/\S/.test(txt) || txt.indexOf('<')===0) return;
+        try{
+          var res=Papa.parse(txt,{header:true,skipEmptyLines:true});
+          var rows=normalizzaCsv(res);
+          if(rows.length){
+            render(rows,false);
+            var s=document.getElementById('srcstate');
+            s.textContent='dati reali · aggiornati in automatico'; s.className='srcstate live';
+          }
+        }catch(e){}
+      }).catch(function(){});
+  })();
+})();
+</script>
