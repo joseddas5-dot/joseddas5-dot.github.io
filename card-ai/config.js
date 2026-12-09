@@ -1,2 +1,2 @@
-/* Add the HTTPS URL of the deployed Worker, ending in /compose. Leave empty until privacy and live tests are complete. */
-window.CARD_AI_ENDPOINT = '';
+/* Cloudflare Worker endpoint; Turnstile verification occurs server-side. */
+window.CARD_AI_ENDPOINT = 'https://joseg-card-ai.joseddas5.workers.dev/compose';
