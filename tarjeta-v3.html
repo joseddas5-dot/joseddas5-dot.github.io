@@ -9,7 +9,7 @@
  const desc=$("description"),preview=$("message-preview"),compose=$("compose");
  const endpoint=window.CARD_AI_ENDPOINT||"";
  let turnstileLoader, widgetId;
- async function getTurnstileToken(){h
+ async function getTurnstileToken(){
   if(!window.turnstile){turnstileLoader ||= new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";s.onload=resolve;s.onerror=()=>{turnstileLoader=null;s.remove();reject(Error("turnstile load"));};document.head.appendChild(s);});await turnstileLoader;}
   const target=$("card-turnstile");target.hidden=false;
   if(widgetId!==undefined){window.turnstile.remove(widgetId);widgetId=undefined;}
